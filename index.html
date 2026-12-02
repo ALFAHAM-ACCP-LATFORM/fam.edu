@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="fam-build" content="20261202191202">
+<meta name="fam-build" content="20261202185747">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="app-version" content="2026-01-001">
 <meta name="theme-color" content="#0f1e45">
@@ -4185,7 +4185,7 @@ function renderExercisesPanel(body){
         <button class="btn btn-gold btn-small ex-tb-btn" id="exBulkAsgBtn" title="تخصيص عدة تصنيفات أو تمارين دفعة واحدة">👥 تخصيص جماعي</button>
         <button class="btn btn-gold btn-small ex-tb-btn" id="manageGroupsBtn">تصنيف التمارين والأمثلة</button>
         <button class="btn btn-primary btn-small ex-tb-btn" id="addExBtn">+ إضافة تمرين جديد</button>
-        <button class="btn btn-gold btn-small ex-tb-btn" id="addSimExBtn">+ تمرين على المحاكي</button>
+        <button class="btn btn-gold btn-small ex-tb-btn" id="addSimExBtn">+ تمرين محاكي ERP</button>
       </div>
     </div>
     <div id="exSeqBox"></div>
@@ -4305,7 +4305,7 @@ function renderExercisesPanel(body){
   });
   $('#exPreviewBtn', body).addEventListener('click', ()=> openExerciseButtonsPreview(draw));
   $('#addExBtn', body).addEventListener('click', ()=> openExerciseForm(null, draw));
-  $('#addSimExBtn', body).addEventListener('click', ()=> openSimTargetChooser(draw));
+  $('#addSimExBtn', body).addEventListener('click', ()=> openSimExerciseForm(null, draw));
   $('#exBulkAsgBtn', body).addEventListener('click', ()=> tgOpenBulkAssign(draw));
   $('#exFsBtn', body).addEventListener('click', ()=>{ toggleAdminFullscreen(); renderModule(); });
   $('#manageGroupsBtn', body).addEventListener('click', ()=> openGroupsManager(draw));
@@ -5642,7 +5642,7 @@ function exOperationsPanelHtml(ex, list, act){
     : (imsDataPanelHtml(ex) || '<div class="qp-empty">لا توجد عمليات مكتوبة لهذا التمرين</div>');
 }
 function openExerciseForm(ex, onSaved){
-  if(ex && ex.type==='sim'){ if(ex.simTarget && ex.simTarget!=='erp') openManualSimForm(ex, ex.simTarget, onSaved); else openSimExerciseForm(ex, onSaved); return; }
+  if(ex && ex.type==='sim'){ openSimExerciseForm(ex, onSaved); return; }
   const isEdit = !!ex;
   const type = ex ? (ex.fs ? (ex.fsKind==='data' ? 'ims' : 'fs') : ex.type) : 'tf';
   setChartScope(ex ? chartScopeOf(ex) : chartDefault());
@@ -6817,7 +6817,7 @@ const EXERCISE_TYPE_META = {
   mcq:{label:'اختيار من متعدد', icon:'<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>'},
   blank:{label:'ملء الفراغات', icon:'<path d="M4 7h16M4 12h6M13 12h7M4 17h10"/>'},
   journal:{label:'تدرّب على كتابة القيود', icon:'<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/>'},
-  sim:{label:'تمرين على المحاكي', icon:'<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h3M13 12h3M8 16h3M13 16h3"/>'},
+  sim:{label:'تمرين على المحاكي (ERP)', icon:'<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h3M13 12h3M8 16h3M13 16h3"/>'},
   balance:{label:'معادلة الميزانية', icon:'<path d="M12 4v16M5 20h14M4 8h5M15 8h5M6.5 8l-2 5h5l-2-5zM17.5 8l-2 5h5l-2-5z"/>'},
   cycle:{label:'دورة محاسبية كاملة', icon:'<path d="M12 3v6M12 9l-5 4M12 9l5 4M7 13v5M17 13v5"/>',
     /* واجهة المتدرب فقط: اسم وأيقونة جديدان (ملف تدريب + علامة صح + قلم) */
@@ -12058,7 +12058,6 @@ function simBarRender(){
 }
 /* ---- وضع المتدرب ---- */
 function simExStart(ex, role, opts){
-  if(ex.simTarget && ex.simTarget !== 'erp'){ manualSimStart(ex, role, opts); return; }
   if(!ex.steps || !ex.steps.length){ showToast('هذا التمرين لا يحتوي خطوات'); return; }
   var ns = 'x_' + ex.id;
   window.__erpExNs = ns; simWipe(ns);
@@ -12483,84 +12482,6 @@ function openSimExerciseForm(ex, onSaved){
       closeExerciseFormView(); if(typeof onSaved === 'function') onSaved(); showToast('تم حفظ التمرين بنجاح');
     });
   });
-}
-
-/* ===================== تمارين المحاكيات المتعددة (المحاكي المستهدف لكل تمرين) ===================== */
-window.SIM_TARGETS = window.SIM_TARGETS || [
-  {id:'erp', label:'محاكي ERP', auto:true, desc:'تقييم تلقائي بعد كل خطوة بإجابة نموذجية منفّذة في المحاكي'},
-  {id:'dk',  label:'محاكي فينيكس المحاسبي', auto:false, desc:'خطوات مكتوبة يعلّم المتدرب إنجازها بنفسه', open:function(){ if(window.dkOpen) window.dkOpen(false); }, close:function(){ if(window.dkClose) window.dkClose(); }},
-  {id:'odoo',label:'محاكي Odoo', auto:false, desc:'خطوات مكتوبة يعلّم المتدرب إنجازها بنفسه', open:function(){ if(window.odOpen) window.odOpen(); }, close:function(){ if(window.odClose) window.odClose(); }}
-];
-function simTargetOf(id){ return (window.SIM_TARGETS || []).filter(function(t){ return t.id === id; })[0] || {id:id, label:id}; }
-function openSimTargetChooser(onSaved){
-  var T = window.SIM_TARGETS || [];
-  openModal('على أي محاكي سيُطبَّق التمرين؟', '<div class="hint" style="font-size:12.5px;color:var(--ink-600);line-height:1.8;margin-bottom:10px">اختر المحاكي الذي سيعمل عليه المتدرب في هذا التمرين.</div>' +
-    '<div style="display:flex;flex-direction:column;gap:8px">' + T.map(function(t){ return '<button type="button" class="btn btn-ghost" data-simt="' + t.id + '" style="text-align:right;display:block;padding:10px 14px"><b>' + escapeHtmlJ(t.label) + '</b><div style="font-size:12px;color:var(--ink-600);margin-top:2px">' + escapeHtmlJ(t.desc || '') + '</div></button>'; }).join('') + '</div>');
-  Array.prototype.forEach.call(document.querySelectorAll('#modalBox [data-simt]'), function(b){ b.addEventListener('click', function(){
-    var id = b.getAttribute('data-simt'); closeModal();
-    if(id === 'erp') openSimExerciseForm(null, onSaved); else openManualSimForm(null, id, onSaved);
-  }); });
-}
-function openManualSimForm(ex, target, onSaved){
-  var isEdit = !!ex, T = simTargetOf(target);
-  var draft = (ex && Array.isArray(ex.steps)) ? ex.steps.map(function(x){ return Object.assign({}, x); }) : [{title:'', text:'', grade:10}];
-  var groups = state.exerciseGroups || [];
-  var html = '<div class="sx-sec"><h4><span class="n">1</span> بيانات التمرين — ' + escapeHtmlJ(T.label) + '</h4>' +
-    '<div class="field"><label>عنوان التمرين</label><input id="msTitle" value="' + (ex ? escapeHtmlJ(ex.title) : '') + '"></div>' +
-    '<div class="field"><label>وصف عام للتمرين (اختياري — يظهر للمتدرب)</label><textarea id="msDesc" rows="2">' + (ex && ex.details && ex.details[0] ? escapeHtmlJ(ex.details[0]) : '') + '</textarea></div>' +
-    '<div class="form-row"><div class="field"><label>مجموعة التمرين</label><select id="msGroup"><option value="">غير مصنّف</option>' + groups.map(function(g){ return '<option value="' + g.id + '" ' + (ex && exGroupKey(ex) === g.id ? 'selected' : '') + '>' + escapeHtmlJ(g.name) + '</option>'; }).join('') + '</select></div>' +
-    '<div class="field"><label>مستوى الصعوبة</label><select id="msLevel"><option value="">تلقائي</option>' + Object.keys(EX_LEVELS).map(function(k){ return '<option value="' + k + '" ' + (ex && ex.level === k ? 'selected' : '') + '>' + EX_LEVELS[k].label + '</option>'; }).join('') + '</select></div>' +
-    '<div class="field"><label>رقم التمرين</label><input id="msNum" value="' + (ex && ex.num != null ? escapeHtmlJ(ex.num) : '') + '" placeholder="تلقائي"></div></div>' +
-    '<div class="checkline"><input type="checkbox" id="msTr" ' + (!ex || ex.forTrainee ? 'checked' : '') + '><label style="margin:0">إظهار للمتدرب</label></div>' +
-    '<div class="checkline"><input type="checkbox" id="msGu" ' + (ex && ex.forGuest ? 'checked' : '') + '><label style="margin:0">إظهار للضيف</label></div></div>' +
-    '<div class="sx-sec"><h4><span class="n">2</span> الخطوات</h4><div class="hint" style="font-size:12px;color:var(--ink-600);line-height:1.8;margin-bottom:8px">يعمل المتدرب على ' + escapeHtmlJ(T.label) + ' ويعلّم كل خطوة أنجزها. الدرجة تُحتسب للخطوات المعلَّمة. هذا المحاكي لا يملك تقييماً آلياً.</div><div id="msSteps"></div><button type="button" class="btn btn-ghost btn-small" id="msAdd" style="margin-top:8px">+ خطوة</button></div>' +
-    '<button class="btn btn-primary" style="width:100%" id="msSave">' + (isEdit ? 'حفظ التعديلات' : 'إضافة التمرين') + '</button>';
-  openExerciseFormView((isEdit ? 'تعديل تمرين — ' : 'إضافة تمرين على ') + T.label, html, function(root){
-    var box = root.querySelector('#msSteps');
-    function draw(){ box.innerHTML = draft.map(function(st, i){ return '<div class="sx-sec" style="margin:0 0 8px;padding:8px" data-i="' + i + '"><div class="form-row"><div class="field" style="flex:3"><label>الخطوة ' + (i + 1) + '</label><input data-f="title" value="' + escapeHtmlJ(st.title || '') + '" placeholder="اسم الخطوة"></div><div class="field" style="flex:1"><label>الدرجة</label><input data-f="grade" type="number" value="' + (st.grade == null ? '' : st.grade) + '"></div><button type="button" class="jsv-del" data-del style="align-self:end">×</button></div><div class="field"><label>التفاصيل (اختياري)</label><textarea data-f="text" rows="2">' + escapeHtmlJ(st.text || '') + '</textarea></div></div>'; }).join(''); }
-    draw();
-    box.addEventListener('input', function(e){ var f = e.target.getAttribute('data-f'); if(!f) return; draft[+e.target.closest('[data-i]').dataset.i][f] = e.target.value; });
-    box.addEventListener('click', function(e){ var d = e.target.closest('[data-del]'); if(!d) return; draft.splice(+d.closest('[data-i]').dataset.i, 1); draw(); });
-    root.querySelector('#msAdd').addEventListener('click', function(){ draft.push({title:'', text:'', grade:10}); draw(); });
-    root.querySelector('#msSave').addEventListener('click', function(){
-      var title = root.querySelector('#msTitle').value.trim(); if(!title){ showToast('اكتب عنوان التمرين'); return; }
-      if(!draft.length){ showToast('أضف خطوة واحدة على الأقل'); return; }
-      var bt = draft.findIndex(function(x){ return !String(x.title || '').trim(); }); if(bt >= 0){ showToast('اكتب اسم الخطوة ' + (bt + 1)); return; }
-      var desc = root.querySelector('#msDesc').value.trim();
-      var steps = draft.map(function(x){ return {title:String(x.title).trim(), text:String(x.text || '').trim(), grade:parseFloat(x.grade) || 0}; });
-      var payload = {title:title, details:desc ? [desc] : [], type:'sim', simTarget:target, forTrainee:root.querySelector('#msTr').checked, forGuest:root.querySelector('#msGu').checked, chartId:'1',
-        level:root.querySelector('#msLevel').value, num:root.querySelector('#msNum').value.trim() || null, steps:steps, grade:steps.reduce(function(a, x){ return a + x.grade; }, 0)};
-      var ng = root.querySelector('#msGroup').value || null; if(!isEdit || ng !== (exGroupKey(ex) || null)){ payload.groupId = ng; payload.ord = Date.now(); }
-      if(isEdit) Object.assign(ex, payload); else state.exercises.push(Object.assign({id:uid()}, payload));
-      closeExerciseFormView(); if(typeof onSaved === 'function') onSaved(); showToast('تم حفظ التمرين بنجاح');
-    });
-  });
-}
-function manualSimStart(ex, role, opts){
-  var T = simTargetOf(ex.simTarget);
-  if(!ex.steps || !ex.steps.length){ showToast('هذا التمرين لا يحتوي خطوات'); return; }
-  if(!T.open){ showToast('هذا المحاكي غير متاح حالياً'); return; }
-  var done = ex.steps.map(function(){ return false; }), openB = true;
-  function bar(){ var b = document.getElementById('msBar'); if(!b){ b = document.createElement('div'); b.id = 'msBar'; b.style.cssText = 'position:fixed;z-index:100001;bottom:12px;left:12px;width:330px;max-width:92vw;background:#fff;border:1.5px solid #9db4d6;border-radius:14px;box-shadow:0 14px 34px rgba(15,30,69,.28);direction:rtl;font-family:inherit'; document.body.appendChild(b); } return b; }
-  function draw(){
-    var b = bar(), n = done.filter(Boolean).length;
-    b.innerHTML = '<div id="msHead" style="padding:9px 12px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;background:#0f1e45;color:#fff;border-radius:12px 12px 0 0"><span>' + escapeHtmlJ(ex.title) + '</span><span>' + n + '/' + ex.steps.length + ' ' + (openB ? '▾' : '▴') + '</span></div>' +
-      (openB ? '<div style="max-height:300px;overflow:auto;padding:8px 12px">' + ((ex.details && ex.details[0]) ? '<div style="font-size:12px;color:#555;margin-bottom:6px;line-height:1.8">' + escapeHtmlJ(ex.details[0]) + '</div>' : '') +
-        ex.steps.map(function(st, i){ return '<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #dde3ee;cursor:pointer"><input type="checkbox" data-s="' + i + '"' + (done[i] ? ' checked' : '') + ' style="margin-top:4px;width:auto"><span><b style="font-size:13px">' + (i + 1) + '. ' + escapeHtmlJ(st.title) + '</b>' + (st.text ? '<div style="font-size:12px;color:#555;line-height:1.7">' + escapeHtmlJ(st.text) + '</div>' : '') + '</span></label>'; }).join('') + '</div>' +
-        '<div style="padding:8px 12px;display:flex;gap:8px"><button type="button" class="btn btn-gold btn-small" id="msFin" style="flex:1">إنهاء وإرسال ✔</button><button type="button" class="btn btn-ghost btn-small" id="msQuit">إلغاء</button></div>' : '');
-    b.querySelector('#msHead').onclick = function(){ openB = !openB; draw(); };
-    Array.prototype.forEach.call(b.querySelectorAll('[data-s]'), function(c){ c.onchange = function(){ done[+c.getAttribute('data-s')] = c.checked; draw(); }; });
-    var f = b.querySelector('#msFin'); if(f) f.onclick = finish;
-    var q = b.querySelector('#msQuit'); if(q) q.onclick = function(){ if(!window.confirm('إلغاء التمرين دون إرسال؟')) return; quit(); };
-  }
-  function quit(){ var b = document.getElementById('msBar'); if(b) b.remove(); try{ if(T.close) T.close(); }catch(e){} }
-  function finish(){
-    var correct = 0, wrong = 0, details = [], steps = [];
-    ex.steps.forEach(function(st, i){ var w = parseFloat(st.grade) || 0; if(w > 0){ if(done[i]) correct += w; else wrong += w; } details.push({label:'الخطوة ' + (i + 1) + ': ' + (st.title || ''), ok:done[i]}); steps.push({ok:done[i]}); });
-    quit(); openModal(ex.title, '<div class="empty-hint">...</div>');
-    finishExercise(ex, role, gR2(correct), gR2(wrong), details, {type:'sim', steps:steps});
-  }
-  T.open(); draw();
 }
 </script>
 <style>
@@ -18886,7 +18807,7 @@ function odAct2(a, el){
   }
 }
 
-window.odOpen = odOpen; window.odClose = odClose; window.odCardHtml = odCardHtml;
+window.odOpen = odOpen; window.odCardHtml = odCardHtml;
 })();
 </script>
 <script>
